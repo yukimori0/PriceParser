@@ -84,7 +84,7 @@ public static class RatesEndpoints
             var result = await updater.UpdateAsync(date, ct);
             return Results.Ok(result);
         }
-        catch (Exception ex) when (ex is HttpRequestException or CbrParseException or TaskCanceledException && !ct.IsCancellationRequested)
+        catch (Exception ex) when (ex is HttpRequestException or CbrParseException || ex is TaskCanceledException && !ct.IsCancellationRequested)
         {
             logger.LogWarning(ex, "Источник курсов недоступен или вернул некорректные данные");
             return Results.Problem(statusCode: StatusCodes.Status502BadGateway, title: "Не удалось получить курсы от ЦБ РФ");

@@ -47,7 +47,9 @@ public static class CbrRatesParser
     {
         var code = Required(valute, "CharCode").ToUpperInvariant();
         var name = Required(valute, "Name");
-        var nominal = int.Parse(Required(valute, "Nominal"), CultureInfo.InvariantCulture);
+        var nominalText = Required(valute, "Nominal");
+        if (!int.TryParse(nominalText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var nominal) || nominal <= 0)
+            throw new CbrParseException($"Некорректный номинал {code}: '{nominalText}'.");
         var value = ParseDecimal(Required(valute, "Value"), code);
 
         var unitText = (string?)valute.Element("VunitRate");
