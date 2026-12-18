@@ -68,7 +68,7 @@ public static class CbrRatesParser
 
     private static decimal ParseDecimal(string text, string code)
     {
-        if (decimal.TryParse(text, NumberStyles.Number, RuCulture, out var result))
+        if (decimal.TryParse(text, NumberStyles.Number | NumberStyles.AllowExponent, RuCulture, out var result))
             return result;
         throw new CbrParseException($"Некорректное значение курса {code}: '{text}'.");
     }
