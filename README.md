@@ -6,26 +6,29 @@
 
 ## English
 
-A small ASP.NET Core (.NET 10) web API that parses the official currency exchange rates of the Central Bank of Russia (CBR) and stores them in SQLite.
+A small Python web API (FastAPI) that parses the official currency exchange rates of the Central Bank of Russia (CBR) and stores them in SQLite.
 
 ### Requirements
 
-- .NET 10 SDK
+- Python 3.11+
 
 ### Running
 
 ```powershell
-dotnet run --project src/PriceParser
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e ".[dev]"
+python -m priceparser
 ```
 
-The `priceparser.db` database is created automatically on startup. Rates are refreshed in the background right after startup and then at the interval from the settings. With the `PriceParser` launch profile the API listens on `https://localhost:61477` and `http://localhost:61478`.
+The `priceparser.db` database is created automatically on startup. Rates are refreshed in the background right after startup and then at the interval from the settings. By default the API listens on `http://127.0.0.1:61478`; interactive docs are at `/docs`.
 
 ### How it works
 
-- `CbrRatesClient` downloads the daily XML from `scripts/XML_daily.asp` on the CBR site (with `date_req` for a specific date).
-- `CbrRatesParser` reads the windows-1251 XML, including values in exponential notation.
-- `RatesUpdater` upserts the rates for the returned date: new currencies are added, existing ones are updated.
-- `RatesRefreshWorker` runs the update on a timer.
+- `client.py` (`CbrRatesClient`) downloads the daily XML from `scripts/XML_daily.asp` on the CBR site (with `date_req` for a specific date).
+- `parser.py` reads the windows-1251 XML, including values in exponential notation.
+- `updater.py` (`RatesUpdater`) upserts the rates for the returned date: new currencies are added, existing ones are updated.
+- `worker.py` runs the update on a timer.
 
 ### Endpoints
 
@@ -51,7 +54,7 @@ Example response of `GET /api/rates/USD`:
   "value": 83.4458,
   "unitRate": 83.4458,
   "date": "2026-12-19",
-  "fetchedAtUtc": "2026-12-18T20:03:24.1565472Z"
+  "fetchedAtUtc": "2026-12-18T20:03:24.156547Z"
 }
 ```
 
@@ -63,39 +66,47 @@ Example response of `POST /api/rates/refresh`:
 { "date": "2026-12-19", "added": 0, "updated": 55 }
 ```
 
-### Settings (`appsettings.json`)
+### Settings (`settings.json`)
 
-| Key | Default | Description |
-|-----|---------|-------------|
-| `ConnectionStrings:Default` | `Data Source=priceparser.db` | SQLite connection string |
-| `Cbr:BaseUrl` | `https://www.cbr.ru/` | Rates source address |
-| `RatesRefresh:Enabled` | `true` | Background refresh |
-| `RatesRefresh:Interval` | `06:00:00` | Background refresh interval |
+| Key | Environment variable | Default | Description |
+|-----|----------------------|---------|-------------|
+| `Database` | `PRICEPARSER_DATABASE` | `priceparser.db` | SQLite database file |
+| `Cbr.BaseUrl` | `PRICEPARSER_CBR_BASE_URL` | `https://www.cbr.ru/` | Rates source address |
+| `RatesRefresh.Enabled` | `PRICEPARSER_REFRESH_ENABLED` | `true` | Background refresh |
+| `RatesRefresh.Interval` | `PRICEPARSER_REFRESH_INTERVAL` | `06:00:00` | Background refresh interval (`[d.]hh:mm:ss`) |
+| `Server.Host` | `PRICEPARSER_HOST` | `127.0.0.1` | Listen address |
+| `Server.Port` | `PRICEPARSER_PORT` | `61478` | Listen port |
+| `LogLevel` | `PRICEPARSER_LOG_LEVEL` | `INFO` | Log level |
+
+The settings file is read from the current directory; another path can be set in `PRICEPARSER_SETTINGS`. Environment variables override the file.
 
 ---
 
 ## Русский
 
-Небольшой веб-API на ASP.NET Core (.NET 10), который парсит официальные курсы валют ЦБ РФ и хранит их в SQLite.
+Небольшой веб-API на Python (FastAPI), который парсит официальные курсы валют ЦБ РФ и хранит их в SQLite.
 
 ### Требования
 
-- .NET 10 SDK
+- Python 3.11+
 
 ### Запуск
 
 ```powershell
-dotnet run --project src/PriceParser
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e ".[dev]"
+python -m priceparser
 ```
 
-База `priceparser.db` создаётся автоматически при старте. Курсы обновляются в фоне сразу после запуска и далее с интервалом из настроек. С профилем запуска `PriceParser` API слушает `https://localhost:61477` и `http://localhost:61478`.
+База `priceparser.db` создаётся автоматически при старте. Курсы обновляются в фоне сразу после запуска и далее с интервалом из настроек. По умолчанию API слушает `http://127.0.0.1:61478`, интерактивная документация — `/docs`.
 
 ### Как это работает
 
-- `CbrRatesClient` загружает ежедневный XML со страницы `scripts/XML_daily.asp` сайта ЦБ (с `date_req` для конкретной даты).
-- `CbrRatesParser` разбирает XML в кодировке windows-1251, включая значения в экспоненциальной записи.
-- `RatesUpdater` сохраняет курсы на полученную дату: новые валюты добавляются, существующие обновляются.
-- `RatesRefreshWorker` запускает обновление по таймеру.
+- `client.py` (`CbrRatesClient`) загружает ежедневный XML со страницы `scripts/XML_daily.asp` сайта ЦБ (с `date_req` для конкретной даты).
+- `parser.py` разбирает XML в кодировке windows-1251, включая значения в экспоненциальной записи.
+- `updater.py` (`RatesUpdater`) сохраняет курсы на полученную дату: новые валюты добавляются, существующие обновляются.
+- `worker.py` запускает обновление по таймеру.
 
 ### Эндпоинты
 
@@ -121,7 +132,7 @@ dotnet run --project src/PriceParser
   "value": 83.4458,
   "unitRate": 83.4458,
   "date": "2026-12-19",
-  "fetchedAtUtc": "2026-12-18T20:03:24.1565472Z"
+  "fetchedAtUtc": "2026-12-18T20:03:24.156547Z"
 }
 ```
 
@@ -133,11 +144,16 @@ dotnet run --project src/PriceParser
 { "date": "2026-12-19", "added": 0, "updated": 55 }
 ```
 
-### Настройки (`appsettings.json`)
+### Настройки (`settings.json`)
 
-| Ключ | По умолчанию | Описание |
-|------|--------------|----------|
-| `ConnectionStrings:Default` | `Data Source=priceparser.db` | Строка подключения SQLite |
-| `Cbr:BaseUrl` | `https://www.cbr.ru/` | Адрес источника курсов |
-| `RatesRefresh:Enabled` | `true` | Фоновое обновление |
-| `RatesRefresh:Interval` | `06:00:00` | Интервал фонового обновления |
+| Ключ | Переменная окружения | По умолчанию | Описание |
+|------|----------------------|--------------|----------|
+| `Database` | `PRICEPARSER_DATABASE` | `priceparser.db` | Файл базы SQLite |
+| `Cbr.BaseUrl` | `PRICEPARSER_CBR_BASE_URL` | `https://www.cbr.ru/` | Адрес источника курсов |
+| `RatesRefresh.Enabled` | `PRICEPARSER_REFRESH_ENABLED` | `true` | Фоновое обновление |
+| `RatesRefresh.Interval` | `PRICEPARSER_REFRESH_INTERVAL` | `06:00:00` | Интервал фонового обновления (`[d.]hh:mm:ss`) |
+| `Server.Host` | `PRICEPARSER_HOST` | `127.0.0.1` | Адрес для прослушивания |
+| `Server.Port` | `PRICEPARSER_PORT` | `61478` | Порт |
+| `LogLevel` | `PRICEPARSER_LOG_LEVEL` | `INFO` | Уровень логирования |
+
+Файл настроек ищется в текущей папке, другой путь можно задать в `PRICEPARSER_SETTINGS`. Переменные окружения переопределяют файл.
